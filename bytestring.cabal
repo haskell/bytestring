@@ -283,4 +283,5 @@ benchmark bytestring-bench
   build-depends:    base,
                     deepseq,
                     tasty-bench,
-                    random
+                    random,
+                    ieee754
