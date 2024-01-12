@@ -231,6 +231,7 @@ test-suite bytestring-tests
                     deepseq,
                     QuickCheck,
                     tasty,
+                    tasty-hunit,
                     tasty-quickcheck >= 0.8.1,
                     transformers >= 0.3,
                     syb
