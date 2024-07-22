@@ -136,7 +136,7 @@ jobs:
         githubToken: ${{ github.token }}
         install: |
           apt-get update -y
-          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-syb-dev ${{ matrix.cc }}
+          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-tasty-hunit-dev libghc-tasty-expected-failure-dev libghc-syb-dev ${{ matrix.cc }}
         run: |
           ghc --version
           ghc --make -pgmc ${{ matrix.cc }} -fPIC -XGHC2021 -XLambdaCase -XMagicHash -XMultiWayIf -XPatternSynonyms -XTypeOperators -XUnboxedTuples -optP-Wall -optP-Werror=undef -DPURE_HASKELL=0 -DBYTESTRING_PLUGIN_TESTS=0 -Iinclude -itests:tests/builder -o Main cbits/*.c tests/Main.hs +RTS -s
