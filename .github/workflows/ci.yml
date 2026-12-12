@@ -125,6 +125,7 @@ jobs:
       fail-fast: true
       matrix:
         arch: ['s390x', 'ppc64le', 'riscv64', 'armv7', 'aarch64']
+        cc: ['gcc', 'clang']
     steps:
     - uses: actions/checkout@v7
     - uses: uraimo/run-on-arch-action@v3
@@ -135,10 +136,10 @@ jobs:
         githubToken: ${{ github.token }}
         install: |
           apt-get update -y
-          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-syb-dev
+          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-syb-dev ${{ matrix.cc }}
         run: |
           ghc --version
-          ghc --make -fPIC -XGHC2021 -XLambdaCase -XMagicHash -XMultiWayIf -XPatternSynonyms -XTypeOperators -XUnboxedTuples -optP-Wall -optP-Werror=undef -DPURE_HASKELL=0 -DBYTESTRING_PLUGIN_TESTS=0 -Iinclude -itests:tests/builder -o Main cbits/*.c tests/Main.hs +RTS -s
+          ghc --make -pgmc ${{ matrix.cc }} -fPIC -XGHC2021 -XLambdaCase -XMagicHash -XMultiWayIf -XPatternSynonyms -XTypeOperators -XUnboxedTuples -optP-Wall -optP-Werror=undef -DPURE_HASKELL=0 -DBYTESTRING_PLUGIN_TESTS=0 -Iinclude -itests:tests/builder -o Main cbits/*.c tests/Main.hs +RTS -s
           ./Main +RTS -s
 
   bounds-checking:
