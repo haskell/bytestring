@@ -18,7 +18,7 @@ jobs:
       fail-fast: true
       matrix:
         os: [ubuntu-24.04]
-        ghc: ['8.6', '8.8', '8.10', '9.0', '9.2', '9.4', '9.6', '9.8', '9.10', '9.12']
+        ghc: ['8.6', '8.8', '8.10', '9.0', '9.2', '9.4', '9.6', '9.8', '9.10', '9.12', '9.14']
         include:
         - os: macOS-latest
           ghc: 'latest'
@@ -63,7 +63,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        ghc: ['9.2', '9.4', '9.6', '9.8', '9.10']
+        ghc: ['9.2', '9.4', '9.6', '9.8', '9.10', '9.12', '9.14']
     steps:
     - uses: actions/checkout@v7
     - uses: haskell-actions/setup@v2
@@ -124,7 +124,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        arch: ['s390x', 'ppc64le', 'riscv64']
+        arch: ['s390x', 'ppc64le', 'riscv64', 'armv7', 'aarch64']
+        cc: ['gcc', 'clang']
     steps:
     - uses: actions/checkout@v7
     - uses: uraimo/run-on-arch-action@v3
@@ -135,10 +136,10 @@ jobs:
         githubToken: ${{ github.token }}
         install: |
           apt-get update -y
-          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-syb-dev
+          apt-get install -y ghc libghc-tasty-quickcheck-dev libghc-syb-dev ${{ matrix.cc }}
         run: |
           ghc --version
-          ghc --make -fPIC -XHaskell2010 -XBangPatterns -XDeriveDataTypeable -XDeriveGeneric -XDeriveLift -XFlexibleContexts -XFlexibleInstances -XLambdaCase -XMagicHash -XMultiWayIf -XNamedFieldPuns -XPatternSynonyms -XRankNTypes -XScopedTypeVariables -XStandaloneDeriving -XTupleSections -XTypeApplications -XTypeOperators -XUnboxedTuples -optP-Wall -optP-Werror=undef -DPURE_HASKELL=0 -DBYTESTRING_PLUGIN_TESTS=0 -Iinclude -itests:tests/builder -o Main cbits/*.c tests/Main.hs +RTS -s
+          ghc --make -pgmc ${{ matrix.cc }} -fPIC -XGHC2021 -XLambdaCase -XMagicHash -XMultiWayIf -XPatternSynonyms -XTypeOperators -XUnboxedTuples -optP-Wall -optP-Werror=undef -DPURE_HASKELL=0 -DBYTESTRING_PLUGIN_TESTS=0 -Iinclude -itests:tests/builder -o Main cbits/*.c tests/Main.hs +RTS -s
           ./Main +RTS -s
 
   bounds-checking:
@@ -221,37 +222,6 @@ jobs:
         source ~/.ghcup/env
         cabal update
         cabal test
-
-  # We use github.com/haskell self-hosted runners for ARM testing.
-  # If they become unavailable in future, put ['armv7', 'aarch64']
-  # back to emulation jobs above.
-  arm:
-    needs: build
-    runs-on: [self-hosted, Linux, ARM64]
-    strategy:
-      fail-fast: true
-      matrix:
-        arch: [arm32v7, arm64v8]
-    steps:
-      - uses: docker://hasufell/arm64v8-ubuntu-haskell:focal
-        name: Cleanup
-        with:
-          args: "find . -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +"
-
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - if: matrix.arch == 'arm32v7'
-        uses: docker://hasufell/arm32v7-ubuntu-haskell:focal
-        name: Run build (arm32v7 linux)
-        with:
-          args: sh -c "cabal update && cabal test"
-
-      - if: matrix.arch == 'arm64v8'
-        uses: docker://hasufell/arm64v8-ubuntu-haskell:focal
-        name: Run build (arm64v8 linux)
-        with:
-          args: sh -c "ghcup install ghc 9.10.1 && cabal update && cabal test -w ~/.ghcup/bin/ghc-9.10.1"
 
   wasi:
     runs-on: ubuntu-24.04
