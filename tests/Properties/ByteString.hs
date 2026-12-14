@@ -78,6 +78,10 @@ import Test.Tasty
 import Test.Tasty.QuickCheck
 import QuickCheckUtils
 
+#if MIN_VERSION_base(4,19,0)
+import Data.List (unsnoc)
+#endif
+
 #ifdef BYTESTRING_LAZY
 import Data.Int
 #endif
@@ -495,7 +499,9 @@ tests =
       []     -> property True
       hd : _ -> B.head x === hd
   , testProperty "last" $
-    \x -> not (B.null x) ==> B.last x === last (B.unpack x)
+    \x -> case unsnoc (B.unpack x) of
+      Nothing -> property True
+      Just (_, lst) -> B.last x === lst
   , testProperty "tail" $
     \x -> case B.unpack x of
       []     -> property True
@@ -503,7 +509,9 @@ tests =
   , testProperty "tail length" $
     \x -> not (B.null x) ==> B.length x === 1 + B.length (B.tail x)
   , testProperty "init" $
-    \x -> not (B.null x) ==> B.unpack (B.init x) === init (B.unpack x)
+    \x -> case unsnoc (B.unpack x) of
+      Nothing -> property True
+      Just (initial, _) -> B.unpack (B.init x) === initial
   , testProperty "init length" $
     \x -> not (B.null x) ==> B.length x === 1 + B.length (B.init x)
 #ifndef BYTESTRING_SHORT
@@ -709,9 +717,11 @@ tests =
 #endif
   ]
 
+#if !MIN_VERSION_base(4,19,0)
 unsnoc :: [a] -> Maybe ([a], a)
 unsnoc [] = Nothing
 unsnoc xs = Just (init xs, last xs)
+#endif
 
 #ifndef BYTESTRING_SHORT
 findIndexEnd :: (a -> Bool) -> [a] -> Maybe Int
