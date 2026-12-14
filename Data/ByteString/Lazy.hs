@@ -231,7 +231,6 @@ import Prelude hiding
 import qualified Data.List              as List
 import qualified Data.List.NonEmpty     as NE
 import Data.List.NonEmpty (NonEmpty(..))
-import qualified Data.Bifunctor         as BF
 import qualified Data.ByteString        as P  (ByteString) -- type name only
 import qualified Data.ByteString        as S  -- S for strict (hmm...)
 import qualified Data.ByteString.Internal.Type as S
@@ -994,7 +993,7 @@ break f = break'
 breakEnd :: (Word8 -> Bool) -> ByteString -> (ByteString, ByteString)
 breakEnd  f = go []
   where go acc (Chunk c cs)
-            | f (S.last c) = List.foldl (flip $ BF.first . Chunk) (go [] cs) (c : acc)
+            | f (S.last c) = List.foldl (flip $ firstLazy . Chunk) (go [] cs) (c : acc)
             | otherwise = go (c : acc) cs
         go acc Empty = dropEndBytes acc
         dropEndBytes [] = (Empty, Empty)
@@ -1003,7 +1002,10 @@ breakEnd  f = go []
                  (x', x'') | S.null x' -> let (y, y') = dropEndBytes xs
                                            in (y, y' `append` fromStrict x)
                            | otherwise ->
-                                List.foldl' (flip $ BF.first . Chunk) (fromStrict x', fromStrict x'') xs
+                                List.foldl' (flip $ firstLazy . Chunk) (fromStrict x', fromStrict x'') xs
+        -- Do not use Data.Bifunctor.first: since base-4.23 it is strict in
+        -- the pair, and breakEnd then evaluates the rest of the input.
+        firstLazy g ~(a, b) = (g a, b)
 
 
 --
