@@ -992,11 +992,17 @@ break f = break'
 --
 -- @since 0.11.2.0
 breakEnd :: (Word8 -> Bool) -> ByteString -> (ByteString, ByteString)
-breakEnd  f = go []
-  where go acc (Chunk c cs)
-            | f (S.last c) = List.foldl (flip $ BF.first . Chunk) (go [] cs) (c : acc)
+breakEnd f = go []
+  where
+        go :: [S.StrictByteString] -> ByteString -> (ByteString, ByteString)
+        go acc (Chunk c cs)
+            | f (S.last c) =
+                let (pref, suff) = go [] cs
+                in (List.foldl' (flip Chunk) (Chunk c pref) acc, suff)
             | otherwise = go (c : acc) cs
         go acc Empty = dropEndBytes acc
+
+        dropEndBytes :: [S.StrictByteString] -> (ByteString, ByteString)
         dropEndBytes [] = (Empty, Empty)
         dropEndBytes (x : xs) =
             case S.breakEnd f x of
@@ -1004,7 +1010,6 @@ breakEnd  f = go []
                                            in (y, y' `append` fromStrict x)
                            | otherwise ->
                                 List.foldl' (flip $ BF.first . Chunk) (fromStrict x', fromStrict x'') xs
-
 
 --
 -- TODO

@@ -91,11 +91,11 @@ newtype BadBlock = BadBlock ByteString
 genBadBlock :: Gen BadBlock
 genBadBlock = do
   asciiBytes <- vectorOf 127 $ choose (0, 127)
-  pure . BadBlock . fromListN 128 $ asciiBytes  ++ [216]
+  pure . BadBlock . fromListN 128 $ asciiBytes ++ [216]
 
 shrinkBadBlock :: BadBlock -> [BadBlock]
 shrinkBadBlock (BadBlock bs) = BadBlock <$> do
-  let asList = init . toList $ bs
+  let asList = toList $ B.dropEnd 1 bs
   init' <- fromList <$> traverse shrink asList
   guard (B.length init' == 127)
   pure . B.append init' . B.singleton $ 216
