@@ -231,6 +231,8 @@ test-suite bytestring-tests
                     deepseq,
                     QuickCheck,
                     tasty,
+                    tasty-expected-failure,
+                    tasty-hunit,
                     tasty-quickcheck >= 0.8.1,
                     transformers >= 0.3,
                     syb
@@ -283,4 +285,5 @@ benchmark bytestring-bench
   build-depends:    base,
                     deepseq,
                     tasty-bench,
-                    random
+                    random,
+                    ieee754
