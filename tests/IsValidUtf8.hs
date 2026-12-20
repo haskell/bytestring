@@ -49,6 +49,8 @@ checkRegressions = [
     not $ B.isValidUtf8 threeBytesBetweenSpaces,
   testProperty "ASCII stride and invalid multibyte sequence" $
     not $ B.isValidUtf8 asciiAndInvalidMultiByte,
+  testProperty "ASCII blocks at every offset" $
+    all (\k -> B.isValidUtf8 (B.drop k asciiBlocks)) [0 .. 7],
   testProperty "Splitting valid in two" splitValid
   ]
   where
@@ -73,6 +75,9 @@ checkRegressions = [
 
     asciiAndInvalidMultiByte :: ByteString
     asciiAndInvalidMultiByte = fromList $ replicate 32 48 ++ [235, 185]
+
+    asciiBlocks :: ByteString
+    asciiBlocks = B.replicate 72 0x61
 
     splitValid :: Property
     splitValid = forAll genValidUtf8 $ \bs ->
