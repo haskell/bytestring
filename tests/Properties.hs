@@ -5,6 +5,8 @@
 -- proxy arguments.  Here the 'RdInt' class methods used to generate tests for
 -- all the various 'readInt' types require explicit type applications.
 
+{- HLINT ignore "Use camelCase" -}
+
 module Properties (testSuite) where
 
 import Prelude hiding (head, tail)
@@ -14,7 +16,6 @@ import Foreign.ForeignPtr
 import Foreign.Marshal.Alloc
 import Foreign.Marshal.Array
 import GHC.Ptr
-import Test.Tasty.QuickCheck
 import Control.Applicative
 import Control.Monad
 import Control.Concurrent
@@ -68,8 +69,8 @@ prop_unsafeIndexBB xs =
     forAll indices $ \i -> (xs !! i) == P.pack xs `P.unsafeIndex` i
   where indices = choose (0, length xs -1)
 
-prop_bijectionBB  (Char8 c) = (P.w2c . P.c2w) c == id c
-prop_bijectionBB'        w  = (P.c2w . P.w2c) w == id w
+prop_bijectionBB  (Char8 c) = (P.w2c . P.c2w) c == c
+prop_bijectionBB'        w  = (P.c2w . P.w2c) w == w
 
 prop_unsafeHead xs = not (P.null xs) ==> P.head xs === P.unsafeHead xs
 prop_unsafeTail xs = not (P.null xs) ==> P.tail xs === P.unsafeTail xs
@@ -169,11 +170,11 @@ prop_readIntBoundsCC     =     rdWordBounds @Word
         -- With leading zeros
         && rdIntC @a (spackZeros (smax @a)) == good maxBound
         -- Overflow in last digit
-        && rdIntC @a (spack (smax1 @a)) == Nothing
+        && isNothing (rdIntC @a (spack (smax1 @a)))
         -- Overflow in 2nd-last digit
-        && rdIntC @a (spack (smax10 @a)) == Nothing
+        && isNothing (rdIntC @a (spack (smax10 @a)))
         -- Trailing zeros
-        && rdIntC @a (spackLong (smax @a)) == Nothing
+        && isNothing (rdIntC @a (spackLong (smax @a)))
     --
     rdIntBounds :: forall a. RdInt a => Bool
     rdIntBounds =
@@ -186,11 +187,11 @@ prop_readIntBoundsCC     =     rdWordBounds @Word
         -- With leading zeros
         && rdIntC @a (spackZeros (smax @a)) == good maxBound
         -- Underflow in last digit
-        && rdIntC @a (spack (smin1 @a)) == Nothing
+        && isNothing (rdIntC @a (spack (smin1 @a)))
         -- Underflow in 2nd-last digit
-        && rdIntC @a (spack (smin10 @a)) == Nothing
+        && isNothing (rdIntC @a (spack (smin10 @a)))
         -- Trailing zeros
-        && rdIntC @a (spackLong (smin @a)) == Nothing
+        && isNothing (rdIntC @a (spackLong (smin @a)))
 
 prop_readIntBoundsLC     =     rdWordBounds @Word
                             && rdWordBounds @Word8
@@ -223,16 +224,16 @@ prop_readIntBoundsLC     =     rdWordBounds @Word
         -- With leading zeros
         && rdIntD @a (spackZeros (smax @a)) == good maxBound
         -- Overflow in last digit
-        && rdIntD @a (spack (smax1 @a)) == Nothing
+        && isNothing (rdIntD @a (spack (smax1 @a)))
         -- Overflow in 2nd-last digit
-        && rdIntD @a (spack (smax10 @a)) == Nothing
+        && isNothing (rdIntD @a (spack (smax10 @a)))
         -- Overflow across chunk boundary
-        && rdIntD @a (spackLong1 (smax @a)) == Nothing
+        && isNothing (rdIntD @a (spackLong1 (smax @a)))
         -- Overflow within chunk
-        && rdIntD @a (spackLong2 (smax @a)) == Nothing
+        && isNothing (rdIntD @a (spackLong2 (smax @a)))
         -- Sign with no digits
-        && rdIntD @a (LC.pack "+ foo") == Nothing
-        && rdIntD @a (LC.pack "-bar") == Nothing
+        && isNothing (rdIntD @a (LC.pack "+ foo"))
+        && isNothing (rdIntD @a (LC.pack "-bar"))
     --
     rdIntBounds :: forall a. RdInt a => Bool
     rdIntBounds =
@@ -245,13 +246,13 @@ prop_readIntBoundsLC     =     rdWordBounds @Word
         -- With leading zeros
         && rdIntD @a (spackZeros (smin @a)) == good minBound
         -- Overflow in last digit
-        && rdIntD @a (spack (smin1 @a)) == Nothing
+        && isNothing (rdIntD @a (spack (smin1 @a)))
         -- Overflow in 2nd-last digit
-        && rdIntD @a (spack (smin10 @a)) == Nothing
+        && isNothing (rdIntD @a (spack (smin10 @a)))
         -- Overflow across chunk boundary
-        && rdIntD @a (spackLong1 (smin @a)) == Nothing
+        && isNothing (rdIntD @a (spackLong1 (smin @a)))
         -- Overflow within chunk
-        && rdIntD @a (spackLong2 (smin @a)) == Nothing
+        && isNothing (rdIntD @a (spackLong2 (smin @a)))
 
 ------------------------------------------------------------------------
 
@@ -262,7 +263,7 @@ expectSizeOverflow val = ioProperty $ do
 prop_checkedAdd = forAll (vectorOf 2 nonNeg) $ \[x, y] -> if oflo x y
   then expectSizeOverflow (P.checkedAdd "" x y)
   else property $ P.checkedAdd "" x y == x + y
-  where nonNeg = choose (0, (maxBound @Int))
+  where nonNeg = choose (0, maxBound @Int)
         oflo x y = toInteger x + toInteger y /= toInteger @Int (x + y)
 
 multCompl :: Int -> Gen Int
@@ -406,19 +407,19 @@ prop_useAsCString x = ioProperty $ do
         return (and y)
 
 prop_packCString (CByteString x) = ioProperty $ do
-        y <- P.useAsCString x $ P.unsafePackCString
+        y <- P.useAsCString x P.unsafePackCString
         return (y == x)
 
 prop_packCString_safe (CByteString x) = ioProperty $ do
-        y <- P.useAsCString x $ P.packCString
+        y <- P.useAsCString x P.packCString
         return (y == x)
 
 prop_packCStringLen x = ioProperty $ do
-        y <- P.useAsCStringLen x $ P.unsafePackCStringLen
+        y <- P.useAsCStringLen x P.unsafePackCStringLen
         return (y == x && P.length y == P.length x)
 
 prop_packCStringLen_safe x = ioProperty $ do
-        y <- P.useAsCStringLen x $ P.packCStringLen
+        y <- P.useAsCStringLen x P.packCStringLen
         return (y == x && P.length y == P.length x)
 
 prop_packMallocCString (CByteString x) = ioProperty $ do
@@ -442,7 +443,7 @@ prop_packCStringFinaliser x = ioProperty $ do
         y <- P.useAsCString x $ \cstr -> P.unsafePackCStringFinalizer (castPtr cstr) (P.length x) (return ())
         return (y == x)
 
-prop_fromForeignPtr x = (let (a,b,c) = (P.toForeignPtr x)
+prop_fromForeignPtr x = (let (a,b,c) = P.toForeignPtr x
                                 in P.fromForeignPtr a b c) == x
 
 ------------------------------------------------------------------------

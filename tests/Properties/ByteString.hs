@@ -23,6 +23,16 @@
   -fno-cpr-anal -fno-cse -fno-do-eta-reduction -fno-float-in -fno-full-laziness
   -fno-loopification -fno-specialise -fno-strictness #-}
 
+{- HLINT ignore "Redundant compare" -}
+{- HLINT ignore "Redundant flip" -}
+{- HLINT ignore "Use ++" -}
+{- HLINT ignore "Use <" -}
+{- HLINT ignore "Use >" -}
+{- HLINT ignore "Use concatMap" -}
+{- HLINT ignore "Use elem" -}
+{- HLINT ignore "Use elemIndices" -}
+{- HLINT ignore "Use group" -}
+
 -- BYTESTRING_CHAR8 and BYTESTRING_LAZY are defined in
 -- Properties.ByteString{Char8,Lazy,LazyChar8}, which include this file.
 #ifndef BYTESTRING_CHAR8
