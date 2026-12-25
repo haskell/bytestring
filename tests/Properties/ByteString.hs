@@ -694,7 +694,7 @@ tests =
       B.take (fromIntegral n) (B.concat (List.unfoldr (\a -> Just (a, a)) x))
   , testProperty "iterate" $
     \n f (toElem -> a) -> B.take (fromIntegral (n :: Int)) (B.iterate (toElem . f) a) ===
-      B.take (fromIntegral n) (B.unfoldr (\x -> Just (toElem (f x), toElem (f x))) a)
+      B.take (fromIntegral n) (B.pack (List.iterate (toElem . f) a))
 #endif
 
 #ifndef BYTESTRING_CHAR8
