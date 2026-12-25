@@ -49,7 +49,9 @@ checkRegressions = [
     not $ B.isValidUtf8 threeBytesBetweenSpaces,
   testProperty "ASCII stride and invalid multibyte sequence" $
     not $ B.isValidUtf8 asciiAndInvalidMultiByte,
-  testProperty "Splitting valid in two" splitValid
+  testProperty "Splitting valid in two" splitValid,
+  testProperty "4-byte sequence" $
+    B.isValidUtf8 $ fromList [240, 159, 152, 128]
   ]
   where
     tooHigh :: ByteString
