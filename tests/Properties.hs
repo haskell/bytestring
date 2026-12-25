@@ -519,6 +519,38 @@ prop_append_file_D x y = ioProperty $ do
     D.length y `seq` removeFile fn
     return (z === x `D.append` y)
 
+prop_hPut_strict x = ioProperty $ do
+    (fn, h) <- openTempFile "." "prop-compiled.tmp"
+    C.hPut h x
+    hClose h
+    z <- C.readFile fn
+    removeFile fn
+    return (z === x)
+
+prop_hPut_lazy x = ioProperty $ do
+    (fn, h) <- openTempFile "." "prop-compiled.tmp"
+    L.hPut h x
+    hClose h
+    z <- L.readFile fn
+    L.length z `seq` removeFile fn
+    return (z === x)
+
+prop_hPutNonBlocking_strict x = ioProperty $ do
+    (fn, h) <- openTempFile "." "prop-compiled.tmp"
+    rest <- C.hPutNonBlocking h x
+    hClose h
+    z <- C.readFile fn
+    removeFile fn
+    return (z <> rest === x)
+
+prop_hPutNonBlocking_lazy x = ioProperty $ do
+    (fn, h) <- openTempFile "." "prop-compiled.tmp"
+    rest <- L.hPutNonBlocking h x
+    hClose h
+    z <- L.readFile fn
+    L.length z `seq` removeFile fn
+    return (z <> rest === x)
+
 prop_packAddress = C.pack "this is a test"
             ==
                    C.pack "this is a test"
@@ -659,6 +691,11 @@ io_tests =
     , testProperty "appendFile        " prop_append_file_C
     , testProperty "appendFile        " prop_append_file_L
     , testProperty "appendFile        " prop_append_file_D
+
+    , testProperty "hPut strict"            prop_hPut_strict
+    , testProperty "hPut lazy"              prop_hPut_lazy
+    , testProperty "hPutNonBlocking strict" prop_hPutNonBlocking_strict
+    , testProperty "hPutNonBlocking lazy"   prop_hPutNonBlocking_lazy
 
     , testProperty "packAddress       " prop_packAddress
     ]
