@@ -715,7 +715,7 @@ scanr1 function byteStream = case unsnoc byteStream of
 -- > iterate f x == [x, f x, f (f x), ...]
 --
 iterate :: (Word8 -> Word8) -> Word8 -> ByteString
-iterate f = unfoldr (\x -> case f x of !x' -> Just (x', x'))
+iterate f = unfoldr (\x -> case f x of !x' -> Just (x, x'))
 
 -- | @'repeat' x@ is an infinite ByteString, with @x@ the value of every
 -- element.
