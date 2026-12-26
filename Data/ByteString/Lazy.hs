@@ -1685,10 +1685,9 @@ hPutNonBlocking :: Handle -> ByteString -> IO ByteString
 hPutNonBlocking _ Empty           = return Empty
 hPutNonBlocking h bs@(Chunk c cs) = do
   c' <- S.hPutNonBlocking h c
-  case S.length c' of
-    l' | l' == S.length c -> hPutNonBlocking h cs
-    0                     -> return bs
-    _                     -> return (Chunk c' cs)
+  if S.null c'
+    then hPutNonBlocking h cs
+    else pure $ if S.length c' == S.length c then bs else Chunk c' cs
 
 -- | A synonym for 'hPut', for compatibility
 --
